@@ -37,11 +37,11 @@ This is a ChuuMind project ([chuumind.com](https://chuumind.com)). This is openl
 
 **Windows, no terminal at all:**
 
-1. [Download the latest release](https://github.com/Justichuu/private-directory-server/releases/latest) or `git clone` this repo.
-2. Double-click `gui\build.cmd` once. It compiles a small desktop app using tools already built into Windows — nothing extra to install.
+1. Install Node.js 22 or newer, then `git clone` this repo. The release archives do not contain the `gui` folder.
+2. Double-click `gui\build.cmd` once. It compiles a small desktop app using the compiler already built into Windows, so no build tools are needed.
 3. Double-click the new `Private Directory Server.exe`. The first time, a small window tells you where to find it: **Windows hides new tray icons by default** — click the `^` arrow near the clock to reveal it. Right-click the icon and choose **Start Server**; it asks you to browse to and pick a folder, then serves it. Right-click again to stop, reopen it in your browser, change the folder, or quit.
 
-To open it on your phone, right-click the tray icon and choose **Show Phone Address / QR Code...**. The first time, it asks to turn on network access — this switches the server from PC-only to reachable by other devices on your Wi-Fi, protected by an automatically-generated access code. It then shows a QR code: scan it with your phone's camera, or copy the address and access code shown and enter them manually. Your phone must be on the same Wi-Fi network as this PC.
+To open it on your phone, right-click the tray icon and choose **Show Phone Address / QR Code...**. The first time, it asks to turn on network access — this switches the server from PC-only to reachable by other devices on your Wi-Fi, protected by an automatically-generated access code. It then shows a QR code: scan it with your phone's camera, or copy the address shown and use the **Copy Access Code** button to enter them manually. Your phone must be on the same Wi-Fi network as this PC.
 
 **Everyone else, three commands, forever:**
 
@@ -183,3 +183,14 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Please re
 - [Security model](docs/SECURITY_MODEL.md) — protected assets, controls, and known limits
 - [Changelog](CHANGELOG.md) — user-visible release history
 - [Acknowledgments](ACKNOWLEDGMENTS.md) — project authorship and collaborative process
+
+## Known limits
+
+- Serves plain HTTP only. Use a trusted HTTPS reverse proxy for TLS.
+- No user accounts, per-directory permissions, rename, or delete. Uploads never overwrite.
+- Single byte-range requests only. A multi-range request gets 416.
+- Recursive search stops at 200 matches, depth 20, or 10,000 scanned entries.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
