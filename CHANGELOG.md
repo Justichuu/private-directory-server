@@ -4,7 +4,13 @@ Versions: ChuuVersion, tags invented in U's naming: up to 8 faces of 1, 0 and u 
 Stages: experimental, staging (waiting for a Review yes), stable (HEAD at a version tag); package.json keeps its format.
 Dates use the ISO `YYYY-MM-DD` format.
 
-## Unreleased
+## [Unreleased]
+
+### Fixed
+
+- 2026-12-14 [R] README: the Windows tray steps no longer send readers to a release download for `gui\build.cmd`. Release archives do not contain `gui` (`scripts/package-release.ts`), and the launcher needs Node.js 22 or newer (`gui/Launcher.cs`).
+- 2026-12-14 [R] README: the phone step now says the access code is copied with the **Copy Access Code** button, as `gui/PhoneAccessForm.cs` shows.
+- 2026-12-14 [R] README: added Known limits and License sections, read from `src/search-service.ts`, `src/range-service.ts` and `LICENSE`.
 
 ### Added
 
