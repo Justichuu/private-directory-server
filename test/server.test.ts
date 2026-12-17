@@ -127,6 +127,22 @@ test("rate-limits repeated failed browser logins from the same client", async ()
   }
 });
 
+test("rate-limits repeated wrong bearer tokens like failed logins", async () => {
+  const token = "this-is-a-strong-test-token";
+  const started = await startServer(createConfig({ accessToken: token }));
+  try {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const failed = await fetch(`${started.baseUrl}/api/files`, { headers: { Authorization: "Bearer wrong-token-value" } });
+      assert.equal(failed.status, 401);
+    }
+    const blocked = await fetch(`${started.baseUrl}/api/files`, { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(blocked.status, 429);
+    assert.match(blocked.headers.get("retry-after") ?? "", /^[1-9]\d*$/u);
+  } finally {
+    await stopServer(started.server);
+  }
+});
+
 test("requires authentication and establishes an HTTP-only session", async () => {
   const token = "this-is-a-strong-test-token";
   const started = await startServer(createConfig({ accessToken: token }));

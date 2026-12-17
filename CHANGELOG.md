@@ -8,6 +8,7 @@ Dates use the ISO `YYYY-MM-DD` format.
 
 ### Fixed
 
+- 2026-12-17 [W] Wrong `Authorization: Bearer` tokens now count against the same five-attempt login limit. Before, any API route took unlimited bearer guesses (`test/server.test.ts`).
 - 2026-12-14 [R] README: the Windows tray steps no longer send readers to a release download for `gui\build.cmd`. Release archives do not contain `gui` (`scripts/package-release.ts`), and the launcher needs Node.js 22 or newer (`gui/Launcher.cs`).
 - 2026-12-14 [R] README: the phone step now says the access code is copied with the **Copy Access Code** button, as `gui/PhoneAccessForm.cs` shows.
 - 2026-12-14 [R] README: added Known limits and License sections, read from `src/search-service.ts`, `src/range-service.ts` and `LICENSE`.
