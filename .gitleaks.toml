@@ -1,0 +1,39 @@
+# Leak scan rules for this repository.
+# Read by gitleaks (https://github.com/gitleaks/gitleaks) in .github/workflows/leak-scan.yml.
+# It keeps every built-in gitleaks rule, then adds four of its own:
+#   personal-home-path  a home folder with a username in it, which names a person
+#   explorer-artifact   desktop.ini, Thumbs.db, .DS_Store: they carry drive paths and file lists
+#   env-file            a real .env file; .env.example and friends are allowed
+#   key-container-file  SSH private keys and key stores, which are secrets as whole files
+# A known-fake value goes in .gitleaksignore by its fingerprint, never by loosening a rule.
+
+title = "leak scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "personal-home-path"
+description = "Home folder path with a username in it"
+regex = '''(?i)(?:\b[a-z]:(?:\\{1,2}|/)users(?:\\{1,2}|/)[a-z0-9._-]{2,}|/(?:home|Users)/[a-z0-9._-]{2,}/)'''
+keywords = ["users", "home"]
+  [rules.allowlist]
+  regexTarget = "match"
+  regexes = ['''(?i)(?:(?:\\{1,2}|/)users(?:\\{1,2}|/)(?:public|default|all users|runneradmin|someone|username|example|name)\b|/(?:home|Users)/(?:runner|user|username|you|me|ubuntu|node|vscode|example|someone|name)/)''']
+
+[[rules]]
+id = "explorer-artifact"
+description = "Operating system folder file (desktop.ini, Thumbs.db, .DS_Store)"
+path = '''(?i)(?:^|/)(?:desktop\.ini|thumbs\.db|\.ds_store)$'''
+
+[[rules]]
+id = "env-file"
+description = "A .env file holds real settings and keys; commit .env.example instead"
+path = '''(?i)(?:^|/)\.env(?:\.[a-z0-9_-]+)?$'''
+  [rules.allowlist]
+  paths = ['''(?i)\.env\.(?:example|sample|template|dist|defaults)$''']
+
+[[rules]]
+id = "key-container-file"
+description = "Private key or key store file"
+path = '''(?i)(?:^|/)(?:id_(?:rsa|dsa|ecdsa|ed25519)|[^/]+\.(?:p12|pfx|ppk|jks|keystore))$'''
