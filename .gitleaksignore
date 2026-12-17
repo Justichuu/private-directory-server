@@ -1,0 +1,6 @@
+# Findings that are known not to be leaks, one gitleaks fingerprint per line.
+# Fingerprint = commit:file:rule:line. Only that exact old finding is skipped;
+# the same kind of thing in any new commit still fails the scan.
+# private-directory-server: a test that feeds made-up Windows paths to the provenance scanner.
+test/provenance.test.ts:personal-home-path:45
+test/provenance.test.ts:personal-home-path:46

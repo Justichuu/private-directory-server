@@ -1,0 +1,39 @@
+# Leak scan: every push and pull request reads the whole git history, every branch,
+# and then the files as they are now (which also covers lines a merge brought in),
+# with gitleaks, and fails if it finds a key, a token, a private key, a .env file,
+# a home folder path with a username, or an Explorer file like desktop.ini.
+# Rules: .gitleaks.toml. Known-fake values: .gitleaksignore (by fingerprint).
+# gitleaks is pinned to one version and its download is checked against a fixed
+# SHA-256, so a changed or swapped release fails the job instead of running.
+# Findings print with the value hidden (--redact), so the log never repeats a secret.
+name: Leak scan
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks (pinned version, checked hash)
+        run: |
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tgz" "$url"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan every commit on every branch
+        run: |
+          "$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --log-opts="--all" --redact --no-banner --verbose
+      - name: Scan the files as they are now
+        run: |
+          "$RUNNER_TEMP/gitleaks" dir . --config .gitleaks.toml --redact --no-banner --verbose
