@@ -24,6 +24,11 @@ function sendUnauthorized(response: ServerResponse): void {
   sendJson(response, 401, { error: "Authentication required." });
 }
 
+function sendTooManyAttempts(response: ServerResponse, retryAfter: number): void {
+  response.setHeader("Retry-After", String(retryAfter));
+  sendJson(response, 429, { error: "Too many login attempts. Try again later." });
+}
+
 function addRequestLogging(request: IncomingMessage, response: ServerResponse, enabled: boolean): void {
   if (!enabled) return;
   const startedAt = performance.now();
@@ -143,11 +148,7 @@ async function handleLogin(request: IncomingMessage, response: ServerResponse, c
   if (config.accessToken === null) return sendJson(response, 200, { ok: true });
   const clientId = loginClientId(request.socket.remoteAddress);
   const retryAfter = limiter.retryAfterSeconds(clientId);
-  if (retryAfter !== null) {
-    response.setHeader("Retry-After", String(retryAfter));
-    sendJson(response, 429, { error: "Too many login attempts. Try again later." });
-    return;
-  }
+  if (retryAfter !== null) return sendTooManyAttempts(response, retryAfter);
   try {
     const payload = await readJsonBody(request);
     const submittedToken = typeof payload === "object" && payload !== null && "token" in payload && typeof payload.token === "string" ? payload.token : null;
@@ -213,7 +214,14 @@ export function createRequestHandler(config: ServerConfig): (request: IncomingMe
         return sendJson(response, 200, { ok: true });
       }
       if (url.pathname === "/" || url.pathname.startsWith("/assets/")) return servePublicAsset(request, response, url.pathname, config);
-      if (!isAuthenticated(request, config.accessToken)) return sendUnauthorized(response);
+      // A bearer header is a login attempt too, so it shares the login limiter.
+      const bearerClient = request.headers.authorization === undefined ? null : loginClientId(request.socket.remoteAddress);
+      const bearerWait = bearerClient === null ? null : loginLimiter.retryAfterSeconds(bearerClient);
+      if (bearerWait !== null) return sendTooManyAttempts(response, bearerWait);
+      if (!isAuthenticated(request, config.accessToken)) {
+        if (bearerClient !== null) loginLimiter.recordFailure(bearerClient);
+        return sendUnauthorized(response);
+      }
       if (url.pathname === "/api/files" && request.method === "GET") return serveListing(request, response, url, config);
       if (url.pathname === "/api/search" && request.method === "GET") return serveSearch(request, response, url, config);
       if (url.pathname === "/api/files" && request.method === "POST") return handleUpload(request, response, url, config);
